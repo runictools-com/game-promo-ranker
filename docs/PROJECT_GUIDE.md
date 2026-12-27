@@ -38,9 +38,11 @@ A recuperação de setembro de 2026 preservou a composição existente e restaur
 
 ### Uso da edição clássica
 
-O ranking clássico mantém a tipografia, a densidade de filtros, os modos de exibição e as sete abas. A marca do capitão acompanha o topo e o favicon. A versão para celular agrupa as abas em duas colunas e recolhe a comparação de perfil. A busca, os filtros e a ordenação percorrem o conjunto todo antes de exibir o próximo lote de 60 jogos. Falhas permitem uma nova consulta sem apagar o último resultado.
+O celular reserva a primeira tela para comparar ofertas. As sete abas ficam em uma faixa horizontal. A busca fica ao lado de **Filtros**, que abre os critérios avançados na parte inferior. Na tela larga, a coluna de filtros permite ajustar a seleção enquanto a grade continua visível. A mesma oferta usa capa ao lado do título no celular e acima dele no desktop. O preço promocional recebe o maior peso e o anterior fica riscado.
 
-A entrada do ranking usa o Anime.js já instalado. Alterações de busca, ordenação e preferências têm resposta imediata para não atrasar a digitação. O controle de movimento cancela animações ao sair da página e respeita movimento reduzido. A verificação no navegador integrado incluiu cards, tabela, filtros por nome e mínima, mais resultados, resgate com horário e leitura de fonte e data a 390 px.
+A busca, os filtros e a ordenação percorrem o catálogo completo antes de exibir o próximo lote de 60 jogos. A troca de visualização preserva a ordem. Confira com um nome fora do primeiro lote e combine favoritos, tags e orçamento. Na Epic, confira a contagem depois de filtrar por preço relativo à Steam, inclusive para um resultado e para a seleção vazia.
+
+A interface usa a cópia local do Anime.js para a entrada dos resultados e a abertura de painéis. A busca atualiza a seleção sem exigir confirmação. Teste trocas rápidas, retorno do foco e a opção de movimento reduzido. A página deve caber na largura disponível a 390 px, com rolagem lateral restrita a controles e tabelas largos.
 
 ## Base desta documentação
 

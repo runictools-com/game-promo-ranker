@@ -39,3 +39,121 @@ test('busca encontra jogo fora do primeiro lote do catálogo completo',()=>{cons
 test('grátis expira no instante correto e preserva próximos e históricos',()=>{const s=setup();s.context.fixture={current:[{title:'Vencido',url:'https://example.org/1',free_until:'2026-12-27T12:00:00Z'},{title:'Ativo',url:'https://example.org/2',free_until:'2026-12-27T18:00:00Z'}],upcoming:[{title:'Começou',url:'https://example.org/3',free_from:'2026-12-27T10:00:00Z',free_until:'2026-12-28T12:00:00Z'},{title:'Futuro',url:'https://example.org/4',free_from:'2026-12-28T12:00:00Z'}],history:[]};const result=JSON.parse(s.run(`JSON.stringify(freeAvailability(fixture,Date.parse('2026-12-27T12:00:00Z')))`));assert.deepEqual(result.current.map(x=>x.title),['Ativo','Começou']);assert.deepEqual(result.upcoming.map(x=>x.title),['Futuro']);assert.deepEqual(result.history.map(x=>x.title),['Vencido']);});
 test('grátis exibe hora local, omite vendedor de teste e não inventa hora diária',()=>{const s=setup();const html=s.run(`freeCard({title:'Jogo',seller:'Epic Dev Test Account',free_until:'2026-12-27T17:00:00Z',url:'https://example.org'},'current')`);assert.doesNotMatch(html,/Epic Dev Test Account/);assert.match(html,/\d{2}:\d{2}/);assert.match(s.run(`fmtDate('2026-12-27')`),/horário não informado/);assert.doesNotMatch(s.run(`freeCard({title:'Antigo',url:'https://example.org'},'history')`),/Resgatar grátis/);});
 test('estatística usa favorito no singular',()=>{const s=setup();s.run(`PAYLOAD={blocks:[]};FAVS=new Set(['1']);renderStats();`);assert.match(s.node('stat-strip').innerHTML,/favorito salvo/);assert.doesNotMatch(s.node('stat-strip').innerHTML,/favoritos salvos/);});
+
+test('Epic conta a seleção exibida e aceita busca sem resultados', () => {
+  const s = setup();
+  s.context.epicFixture = {
+    total: 2,
+    games: [
+      { title: 'Norte', sale_brl: 5, discount: 80, cheaper_than_steam: true },
+      { title: 'Sul', sale_brl: 9, discount: 50, cheaper_than_steam: false },
+    ],
+  };
+  const render = () => {
+    s.run('renderEpic()');
+    return s.node('epic-root').innerHTML;
+  };
+  s.run('EPIC_PAYLOAD = epicFixture; EPIC_ONLY_CHEAPER = false;');
+  assert.match(render(), /\b2 jogos\b/);
+  s.run('EPIC_ONLY_CHEAPER = true');
+  const filtered = render();
+  assert.match(filtered, /\b1 jogo\b/);
+  assert.match(filtered, /Norte/);
+  assert.doesNotMatch(filtered, /Sul/);
+  s.node('epic-search').value = 'sul';
+  assert.match(render(), /Nenhuma promoção/);
+});
+
+test('atalhos e modos distinguem mínima verificada, preço próximo e menor observado', () => {
+  const s = setup();
+  s.run('PAYLOAD = {generated_at: new Date().toISOString()}');
+  const game = {
+    name: 'Nome <especial>', appid: 100, discount: 50, score: 8, pct_positive: 95,
+    orig_price: 'R$ 20,00', sale_price: 'R$ 10,00', low_src: 'obs',
+    price_low: {price_cents: 1000, observation_days: 3, historical: true},
+  };
+  s.context.offer = game;
+  function verify(state, historic, nearby) {
+    assert.equal(s.run('historicalPriceState(offer)'), state);
+    assert.equal(s.run(`passesFilter(offer, {...${baseFilter}, tagHist:true})`), historic);
+    assert.equal(s.run(`passesFilter(offer, {...${baseFilter}, nearLow:true})`), nearby);
+    for (const mode of ['itemCard', 'itemRow']) {
+      const html = s.run(`${mode}(offer, 1, false)`);
+      assert.match(html, /Nome &lt;especial&gt;/);
+      assert.match(html, /data-fav="100"/);
+      if (state) assert.ok(html.includes(state), mode);
+      else assert.doesNotMatch(html, /historical-(low|near)/);
+    }
+  }
+  verify('historical-low', true, true);
+  game.sale_price = 'R$ 11,00';
+  verify('historical-near', false, true);
+  game.sale_price = 'R$ 11,01';
+  verify(null, false, false);
+  game.sale_price = 'R$ 10,00';
+  game.price_low.historical = false;
+  verify(null, false, true);
+  game.price_low.observation_days = 1;
+  verify(null, false, false);
+  game.price_low.historical = true;
+  s.run("PAYLOAD.generated_at = '2020-01-01T00:00:00Z'");
+  verify(null, false, false);
+});
+
+test('combinação de tags, orçamento e favoritos restringe a mesma seleção', () => {
+  const s = setup();
+  s.run(`FAVS = new Set(['1', '2', '3', '4']);
+    const combined = {...${baseFilter}, tagFav:true, budget:20,
+      includeTags:['RPG', 'Ação'], excludeTags:['Terror', 'VR']};`);
+  s.context.candidates = [
+    ['1', '20,00', ['RPG', 'Ação']],
+    ['2', '20,01', ['RPG', 'Ação']],
+    ['3', '17,00', ['RPG']],
+    ['4', '12,00', ['RPG', 'Ação', 'VR']],
+    ['5', '10,00', ['RPG', 'Ação']],
+  ].map(([appid, price, tags]) => ({appid, sale_price: 'R$ ' + price, tags}));
+  assert.deepEqual(Array.from(s.run('candidates.filter(g => passesFilter(g, combined)).map(g => g.appid)')), ['1']);
+});
+test('card compacto identifica a origem da mínima e não recomenda oferta vencida', () => {
+  const s = setup();
+  const offer = {
+    appid: 42, name: 'Jogo "A"', sale_price: 'R$ 12,00', orig_price: 'R$ 24,00',
+    discount: 50, low_src: 'obs', price_low: {price_cents: 1200, observation_days: 1},
+  };
+  s.context.offer = offer;
+  s.run('PAYLOAD = {generated_at: new Date().toISOString()}');
+  const card = () => s.run('itemCard(offer, 1, false)');
+  assert.match(card(), /Primeiro registro/i);
+  assert.match(card(), /data-game-details="42"/);
+  assert.match(card(), /aria-label="[^"]*Jogo &quot;A&quot;"/);
+  offer.price_low.observation_days = 2;
+  assert.match(card(), /Menor observado/i);
+  offer.price_low.historical = true;
+  assert.match(card(), /Baixa histórica/i);
+  s.run("PAYLOAD.generated_at = '2020-01-01T00:00:00Z'");
+  assert.doesNotMatch(card(), /Baixa histórica|Menor observado/i);
+  assert.match(card(), /Confira na loja/i);
+});
+test('o contador de grátis inclui apenas resgates válidos que batem com a busca', () => {
+  const s = setup();
+  let shown;
+  s.context.window.GamePromoRefine = {
+    freeQuery: '',
+    paneUpdated(name, total) {
+      assert.equal(name, 'free');
+      shown = total;
+    },
+  };
+  s.context.freeFixture = {
+    current: [{title:'Oferta disponível', url:'https://example.org/now', free_until:'2099-01-01T00:00:00Z'}],
+    history: [{title:'Oferta encerrada', url:'https://example.org/before', free_until:'2020-01-01T00:00:00Z'}],
+    upcoming: [{title:'Jogo futuro', url:'https://example.org/later', free_from:'2098-01-01T00:00:00Z'}],
+  };
+  s.run('FREE_PAYLOAD = freeFixture; renderFree()');
+  assert.equal(shown, 1);
+  s.context.window.GamePromoRefine.freeQuery = 'encerrada';
+  s.run('renderFree()');
+  assert.equal(shown, 0);
+  assert.match(s.node('free-root').innerHTML, /Oferta encerrada/);
+  assert.doesNotMatch(s.node('free-root').innerHTML, /Resgatar grátis/);
+});

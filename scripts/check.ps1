@@ -12,7 +12,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Testes Python falharam" }
     & $pythonExe verify_release.py
     if ($LASTEXITCODE -ne 0) { throw "Contrato de release falhou" }
-    foreach ($file in @("static/app.js", "static/discovery.js", "static/releases.js", "static/motion.js")) {
+    foreach ($file in @("static/app.js", "static/discovery.js", "static/releases.js", "static/motion.js", "static/refine.js")) {
         node --check $file
         if ($LASTEXITCODE -ne 0) { throw "Sintaxe JavaScript falhou: $file" }
     }

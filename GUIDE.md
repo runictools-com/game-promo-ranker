@@ -22,6 +22,10 @@ O desconto usa uma fração entre 0 e 1. Quando existem pelo menos duas datas de
 
 A coleta percorre até o fim a ordenação da Steam Brasil que contém jogos avaliados em promoção. O JSON registra o total informado pela fonte, as páginas lidas e se o catálogo terminou; uma interrupção preserva o snapshot anterior. Produtos `/sub/` e bundles são rejeitados para não misturar preço de edição com avaliações do jogo base. Hentai e o descritor de conteúdo sexual adulto explícito são excluídos; conteúdo mature geral e nudez não são bloqueados indiscriminadamente.
 
+No celular, deslize a barra de abas para acessar as sete seções. Em **Steam**, use a busca para encontrar um jogo e abra **Filtros** para limitar o preço ou combinar critérios. Na tela grande os filtros ficam ao lado das ofertas. A estrela salva um jogo nos favoritos deste navegador.
+
+**Baixa histórica** exige uma mínima verificada. **Até 10%** também aceita a menor cotação observada em pelo menos dois dias de coleta. Um preço acima da referência por mais de 10% fica de fora mesmo quando a porcentagem arredondada aparenta estar no limite. A comparação perde o destaque quando a coleta Steam vence.
+
 Cards e tabela preservam o ranking global. Há busca por nome, gênero, recurso/categoria, tags da comunidade para incluir todas ou excluir qualquer uma, orçamento, desconto, avaliação e pérolas pouco conhecidas. Estas últimas exigem 100–4.999 avaliações e Wilson de pelo menos 0,85. Gostos, favoritos, tema e modo de exibição ficam no navegador. Gêneros, categorias e compatibilidade Steam Deck têm cache com validade de 30 dias e cobertura explícita.
 
 ### Histórico de preço

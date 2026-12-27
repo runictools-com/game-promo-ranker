@@ -22,6 +22,7 @@
     "static/app.js",
     "static/styles.css",
     "static/motion.js",
+    "static/refine.js",
     "static/vendor/anime.umd.min.js"
   ],
   "requiredText": [

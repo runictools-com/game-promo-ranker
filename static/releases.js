@@ -64,6 +64,7 @@ function renderReleases() {
     if (Number.isFinite(coverage?.exact_dates)) stats.push(`${coverage.exact_dates.toLocaleString("pt-BR")} com dia exato`);
     el("release-coverage").textContent = [stats.join(" · "), coverage?.note || fallback].filter(Boolean).join(". ");
   }
+  window.GamePromoRefine?.paneUpdated('releases',dated.length+tentative.length);
 }
 async function loadReleases() {
   if (releasesLoading) return;

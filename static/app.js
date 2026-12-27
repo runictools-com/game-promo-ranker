@@ -195,54 +195,26 @@ function gaugeHtml(score) {
 }
 
 // ─── Card ───────────────────────────────────────────────────────────────────
+function compactPriceContext(g) {
+  const state=historicalPriceState(g),q=qualityTier(g);
+  if(state==='historical-low')return {cls:'is-historical',label:'Baixa histórica'};
+  if(state==='historical-near')return {cls:'is-near',label:'Até 10% da histórica'};
+  if(steamSnapshotStale())return {cls:'',label:'Confira na loja'};
+  if(q?.atLow)return {cls:'is-observed',label:'Menor observado'};
+  if(q?.tier==='great')return {cls:'is-observed',label:'Perto do observado'};
+  return {cls:'',label:g.price_low?.observation_days===1?'Primeiro registro':'Ver histórico'};
+}
 function itemCard(g, rank, isTail) {
-  const appid = String(g.appid || "");
-  if (COMPARE_ACTIVE && OWNED.has(Number(appid))) return "";
-  const wished = COMPARE_ACTIVE && WISHLIST.has(Number(appid));
-  const isFav = FAVS.has(appid);
-  const historicalState = historicalPriceState(g);
-  const cls = ["card"];
-  if (isTail) cls.push("tail-row");
-  if (historicalState) cls.push(historicalState);
-
-  const ribbon =
-    (g.is_new ? '<span class="chip new">NEW</span>' : "") +
-    (historicalState === "historical-low" ? '<span class="chip historical-low">★ baixa histórica</span>' :
-      historicalState === "historical-near" ? '<span class="chip historical-near">perto da baixa</span>' :
-      isObservedLow(g) ? '<span class="chip hist">★ menor observado</span>' : "") +
-    (wished ? '<span class="chip wish">wishlist</span>' : "");
-
-  const tags = (g.tags || g.genres || []).slice(0, 3)
-    .map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join("");
-  const cover = headerImg(g);
-  const coverImg = cover ? `<img src="${escapeHtml(cover)}" alt="" loading="lazy">` : "";
-  const spark = sparkline(g.price_history);
-  const lowLine = priceLowHtml(g);
-
-  return `
-    <div class="${cls.join(" ")}" data-appid="${escapeHtml(appid)}">
-      <div class="card-cover">
-        ${coverImg}<div class="shade"></div>
-        <span class="disc-badge">-${g.discount}%</span>
-        <div class="ribbon">${ribbon}</div>
-        ${deckPill(g, true) ? `<div class="deck-cover">${deckPill(g, true)}</div>` : ""}
-        <button class="fav-btn${isFav ? " on" : ""}" data-fav="${escapeHtml(appid)}" title="${isFav ? "Remover dos favoritos" : "Favoritar"}" aria-pressed="${isFav}">${isFav ? "★" : "☆"}</button>
-      </div>
-      <div class="card-body">
-        <a class="card-title" href="${escapeHtml(g.url || "#")}" target="_blank" rel="noopener"><span class="nm">${escapeHtml(g.name)}</span></a>
-        ${tags ? `<div class="tag-row">${tags}</div>` : ""}
-        <div class="meta-row"><span class="pos">${g.pct_positive}%</span> positivas · ${escapeHtml(g.reviews_human ?? g.total_reviews)} reviews</div>
-        <div class="price-row">
-          <span class="price-sale">${escapeHtml(g.sale_price || "")}</span>
-          ${g.orig_price ? `<span class="price-orig">${escapeHtml(g.orig_price)}</span>` : ""}
-        </div>
-        ${qsealHtml(g)}
-        ${(spark || lowLine) ? `<div class="spark-row">${spark}${lowLine}</div>` : ""}
-        ${storeBestHtml(g)}
-        <div class="meta-row" title="${escapeHtml(g.score_rationale || "")}">${escapeHtml(scoreDetails(g))}</div>
-        <div class="card-foot">${gaugeHtml(g.score)}</div>
-      </div>
-    </div>`;
+  const appid=String(g.appid||'');
+  if(COMPARE_ACTIVE&&OWNED.has(Number(appid)))return '';
+  const favorite=FAVS.has(appid),state=historicalPriceState(g),context=compactPriceContext(g),cover=headerImg(g);
+  return `<article class="card decision-card ${state||''} ${favorite?'faved-card':''} ${isTail?'tail-row':''}" data-appid="${escapeHtml(appid)}">
+    <button class="card-cover inspect-cover" data-game-details="${escapeHtml(appid)}" aria-label="Ver detalhes de ${escapeHtml(g.name)}">${cover?`<img src="${escapeHtml(cover)}" alt="" loading="lazy" decoding="async">`:''}<span class="cover-fallback">${escapeHtml(g.name)}</span></button>
+    <div class="card-body"><button class="card-title inspect-title" data-game-details="${escapeHtml(appid)}"><span class="nm">${escapeHtml(g.name)}</span></button>
+    <button class="fav-btn ${favorite?'on':''}" data-fav="${escapeHtml(appid)}" data-fav-name="${escapeHtml(g.name)}" title="${favorite?'Remover dos favoritos':'Favoritar'}" aria-label="${favorite?'Remover dos favoritos':'Favoritar'} ${escapeHtml(g.name)}" aria-pressed="${favorite}">${favorite?'★':'☆'}</button>
+    <div class="decision-meta"><span class="positive">${escapeHtml(g.pct_positive??'—')}%</span><span class="decision-context ${context.cls}">${escapeHtml(context.label)}</span></div>
+    <div class="price-row"><span class="decision-discount">-${Number(g.discount)||0}%</span>${g.orig_price?`<s class="price-orig">${escapeHtml(g.orig_price)}</s>`:''}<span class="price-sale">${escapeHtml(g.sale_price||'Sem preço')}</span></div>
+</div></article>`;
 }
 
 // ─── Linha da tabela ────────────────────────────────────────────────────────
@@ -416,10 +388,13 @@ function renderGames() {
 
   const items = allGames().filter(({ g }) => !(COMPARE_ACTIVE && OWNED.has(Number(g.appid))) && passesFilter(g, f));
   sortGames(items, f.sort);
+  root.dataset.filteredCount=String(items.length);
+  root.dataset.visibleCount=String(Math.min(items.length,steamVisible));
   root.innerHTML = flatContainer(items.slice(0,steamVisible), active ? flatLabel(f) : "Ranking geral de oportunidades", f.sort, items.length) ||
     (allGames().length ? '<div class="empty-tier">Nenhum jogo com esses filtros. Ajuste os controles ou use Limpar filtros.</div>' : '<div class="empty-tier">Ainda não há promoções neste catálogo. Use Atualizar promoções para consultar a última coleta disponível.</div>');
   if(items.length>steamVisible)root.innerHTML+=`<button class="secondary steam-load-more" data-steam-more>Carregar mais ${Math.min(STEAM_BATCH_SIZE,items.length-steamVisible)} jogos · ${steamVisible} de ${items.length}</button>`;
   wireDynamic();
+  window.GamePromoRefine?.resultsChanged({total:items.length,visible:Math.min(items.length,steamVisible)});
   if (focused) {
     const replacement = focusFav ? root.querySelector(`[data-fav="${CSS.escape(focusFav)}"]`) || [...root.querySelectorAll('[data-fav]')][Math.max(0, Math.min(focusIndex, root.querySelectorAll('[data-fav]').length-1))] : focusSort ? root.querySelector(`[data-sort="${CSS.escape(focusSort)}"]`) : null;
     (replacement || root).focus({preventScroll:true});
@@ -522,7 +497,8 @@ function toggleFav(appid) {
   document.querySelectorAll(`[data-fav="${CSS.escape(appid)}"]`).forEach((btn) => {
     const on = FAVS.has(appid);
     btn.classList.toggle("on", on);
-    btn.textContent = on ? "★" : "☆";
+    btn.textContent = btn.dataset.favLabel ? on ? "★ Favorito" : "☆ Favoritar" : on ? "★" : "☆";
+    btn.setAttribute("aria-label",(on?"Remover dos favoritos":"Favoritar")+(btn.dataset.favName?" "+btn.dataset.favName:""));
     btn.setAttribute("aria-pressed", String(on));
     btn.title = on ? "Remover dos favoritos" : "Favoritar";
     window.GamePromoMotion?.pulse(btn);
@@ -654,11 +630,14 @@ function renderFree() {
   if (!FREE_PAYLOAD) return;
   el("free-subtitle").textContent = "Atualizado em " + (FREE_PAYLOAD.generated_at_human || "—");
   const availability=freeAvailability(FREE_PAYLOAD);
-  const cur=availability.current,up=availability.upcoming,hist=availability.history;
+  const query=normalizeSearch(window.GamePromoRefine?.freeQuery||"");
+  const match=item=>!query||normalizeSearch(item.title).includes(query);
+  const cur=availability.current.filter(match),up=availability.upcoming.filter(match),hist=availability.history.filter(match);
   el("free-root").innerHTML =
     (freeSection("🎁 Grátis agora", cur, "current") + freeSection("⏳ Em breve", up, "upcoming") +
      freeSection("📜 Histórico — já passou", hist, "history")) ||
     '<div class="empty-tier">Nenhum jogo grátis no momento. Volte amanhã 🙂</div>';
+  window.GamePromoRefine?.paneUpdated('free',cur.length);
 }
 async function loadFreeGames() {
   const loading = el("free-loading");
@@ -685,9 +664,9 @@ function epicRow(g, rank) {
   return `<tr${g.cheaper_than_steam ? ' class="cheaper-row"' : ""}>
       <td class="rank">${rank}</td>
       <td class="name"><a href="${escapeHtml(g.url)}" target="_blank" rel="noopener">${cover}<span class="t-nm">${escapeHtml(g.title)}${badges}</span></a></td>
+      <td class="sale">${escapeHtml(g.sale_price || "")}</td>
       <td class="disc">-${g.discount}%</td>
       <td class="orig">${escapeHtml(g.orig_price || "")}</td>
-      <td class="sale">${escapeHtml(g.sale_price || "")}</td>
       <td class="low-ever">${steamCell}</td></tr>`;
 }
 function epicSort(arr, mode) {
@@ -710,12 +689,14 @@ function renderEpic() {
   if (EPIC_ONLY_CHEAPER) games = games.filter((g) => g.cheaper_than_steam);
   if (q) games = games.filter((g) => String(g.title || "").toLowerCase().includes(q));
   epicSort(games, sort);
+  const total = games.length;
   let rows = "", rank = 0;
   for (const g of games) rows += epicRow(g, ++rank);
   el("epic-root").innerHTML = rows ? `<div class="block">
       <div class="block-header"><span class="block-dot" style="background:#f5c518"></span><span class="block-name">Promoções Epic</span><span class="block-count">${rank < total ? `${rank} de ${total}` : rank} ${total === 1 ? "jogo" : "jogos"}</span></div>
-      <div class="table-scroll"><table><thead><tr><th>#</th><th>Nome</th><th>Desc</th><th>Original</th><th>Promo</th><th>Steam</th></tr></thead><tbody>${rows}</tbody></table></div></div>`
+      <div class="table-scroll"><table><thead><tr><th>#</th><th>Nome</th><th>Promo</th><th>Desc</th><th>Original</th><th>Steam</th></tr></thead><tbody>${rows}</tbody></table></div></div>`
     : '<div class="empty-tier">Nenhuma promoção com esse filtro.</div>';
+  window.GamePromoRefine?.paneUpdated('epic',games.length);
 }
 async function loadEpicGames() {
   const loading = el("epic-loading");
@@ -765,6 +746,7 @@ function renderGamepass() {
   if (!q) { html += gpSection("🆕 Chegaram recentemente", GP_PAYLOAD.added, "gp-in"); html += gpSection("👋 Saíram recentemente", GP_PAYLOAD.removed, "gp-out"); }
   html += gpSection(q ? "Resultados da busca" : "📚 Catálogo atual", catalog);
   el("gp-root").innerHTML = html || '<div class="empty-tier">Nenhum jogo encontrado.</div>';
+  window.GamePromoRefine?.paneUpdated("gamepass",catalog.length);
 }
 async function loadGamepass() {
   const loading = el("gp-loading");
@@ -870,7 +852,7 @@ document.addEventListener("DOMContentLoaded", () => {
   queueMicrotask(()=>syncTabAccessibility('deals'));
   ["f-search", "f-genre", "f-discount", "f-review", "f-sort", "f-tags-include", "f-tags-exclude", "f-category", "f-budget", "f-gems", "f-near-low"].forEach((id) => {
     const node = el(id);
-    if (node) node.addEventListener(id === "f-search" ? "input" : "change", () => { steamVisible=STEAM_BATCH_SIZE; saveTastes(); renderGames(); });
+    if (node) node.addEventListener(["f-search","f-budget"].includes(id) ? "input" : "change", () => { steamVisible=STEAM_BATCH_SIZE; saveTastes(); renderGames(); });
   });
   if (el("f-clear")) el("f-clear").addEventListener("click", clearFilters);
   document.querySelectorAll(".legend .legend-item").forEach((n) => n.addEventListener("click", () => toggleTag(n.dataset.tag)));

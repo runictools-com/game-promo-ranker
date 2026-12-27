@@ -11,6 +11,7 @@ node --check static/app.js
 node --check static/discovery.js
 node --check static/releases.js
 node --check static/motion.js
+node --check static/refine.js
 node --test tests/frontend.test.cjs
 git diff --check
 printf '%s\n' 'CHECKS OK'

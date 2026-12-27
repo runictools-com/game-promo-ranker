@@ -94,6 +94,8 @@ function renderRadar() {
       <a class="free-sub" href="${radarLink(e.source_url)}" target="_blank" rel="noopener noreferrer">Fonte da informação</a>
       <a class="free-btn" href="${radarLink(e.url || e.source_url)}" target="_blank" rel="noopener noreferrer">Ver evento e ingressos</a>
     </div></article>`).join("")}</div>` : '<p class="empty-tier">Nenhum evento com esses filtros. A cobertura é parcial; isso não significa que não existam eventos na região.</p>';
+  window.GamePromoRefine?.paneUpdated('crowd',campaigns.length+(showIndies?indies.length:0));
+  window.GamePromoRefine?.paneUpdated('events',events.length);
 }
 async function loadRadar() {
   radarLoading = true;

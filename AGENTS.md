@@ -13,7 +13,7 @@ Antes de alterar comportamento, leia [README.md](README.md), [docs/PROJECT_GUIDE
 | Superfície | Responsabilidade / fonte de verdade |
 | --- | --- |
 | `app.py` | Flask, rotas `/api/*`, caminhos configuráveis por ambiente e `/healthz`; serve snapshots, sem coletar todo o catálogo em cada visita. |
-| `static/index.html`, `static/app.js`, `static/styles.css` | Interface realmente servida por `/`; `static/discovery.js` e `static/releases.js` complementam as abas. O `index.html` da raiz não é servido por essa rota. |
+| `static/index.html`, `static/app.js`, `static/styles.css` | Interface realmente servida por `/`; `static/discovery.js` e `static/releases.js` complementam as abas. `static/refine.js` organiza controles responsivos, painéis e detalhes. O `index.html` da raiz não é servido por essa rota. |
 | `static/motion.js`, `static/vendor/anime.umd.min.js` | Integração Anime.js, movimento reduzido e cancelamento. |
 | `steam_sale_ranker.py`, `rerank_snapshot.py` | Coleta Steam, componentes do score e recálculo sem renovar a data da coleta. |
 | `price_history_store.py`, `price_history_view.py` | Validação e escrita atômica do histórico; apresentação compartilhada nas APIs. |
