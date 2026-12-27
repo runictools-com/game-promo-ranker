@@ -1,0 +1,16 @@
+.git/
+__pycache__/
+*.pyc
+*.pyo
+steam_sale_ranker.html
+index.html
+data/
+_prev_appids.json
+*.tmp
+README.md
+AGENTS.md
+GUIDE.md
+docs/
+.github/
+.venv/
+backups/

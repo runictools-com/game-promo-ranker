@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game Promo Ranker</title>
+  <meta name="description" content="As melhores promoções da Steam por qualidade real — score Wilson, baixa histórica, comparação com sua wishlist, jogos grátis e Game Pass.">
+  <link rel="icon" type="image/png" href="/static/captain.png">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <!-- ─── Top bar ─────────────────────────────────────────────────────────── -->
+  <header class="topbar">
+    <a class="brand" href="#tab-deals" aria-label="Game Promo Ranker — promoções Steam">
+      <img class="logo" src="/static/captain.png" alt="" width="38" height="38">
+      <span>
+        <div class="brand-name">Game <span class="accent">Promo</span> Ranker</div>
+        <div class="brand-tag">promoções por qualidade real, não só desconto</div>
+      </span>
+    </a>
+    <div class="topbar-actions">
+      <button id="theme-btn" class="icon-btn" title="Alternar tema claro/escuro" aria-label="Alternar tema">🌙</button>
+      <a class="icon-btn" href="https://github.com/runictools-com/game-promo-ranker" target="_blank" rel="noopener" title="Código no GitHub" aria-label="GitHub">⌥</a>
+    </div>
+  </header>
+
+  <!-- ─── Hero ────────────────────────────────────────────────────────────── -->
+  <section class="hero">
+    <h1>Ache o negócio de verdade.</h1>
+    <div class="sub" id="subtitle">Carregando…</div>
+    <div class="stat-strip" id="stat-strip"></div>
+  </section>
+
+  <!-- ─── Abas ────────────────────────────────────────────────────────────── -->
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="deals">🏷️ Promoções Steam</button>
+    <button class="tab-btn" data-tab="epic">🛒 Promoções Epic</button>
+    <button class="tab-btn" data-tab="free">🎁 Grátis</button>
+    <button class="tab-btn" data-tab="gamepass">🎮 Game Pass</button>
+  </nav>
+
+  <!-- ═══ ABA: Promoções Steam ═══════════════════════════════════════════ -->
+  <section id="tab-deals">
+    <div class="formula">
+      score 0–10 combina desconto, volume de reviews e percentual positivo com confiança estatística
+    </div>
+
+    <!-- Busca de perfil Steam -->
+    <details class="profile-search profile-comparison" open>
+      <summary>Comparar com meu perfil Steam <span class="muted">· opcional</span></summary>
+      <div class="profile-comparison-body">
+      <div class="search-row">
+        <input type="text" id="profile-input"
+          placeholder="https://steamcommunity.com/id/seu_perfil" autocomplete="off" spellcheck="false">
+        <button id="profile-btn" class="btn-primary">Comparar com meu perfil</button>
+        <button id="wishonly-btn" class="secondary hidden">★ Ver apenas wishlist</button>
+        <button id="clear-btn" class="secondary hidden">Limpar</button>
+      </div>
+      <div class="profile-status info" id="profile-status" role="status" aria-live="polite"></div>
+      <details class="apikey-box">
+        <summary>Opcional: também remover os jogos que eu já tenho (requer API key)</summary>
+        <input type="password" id="apikey-input" placeholder="API key Steam (32 caracteres) — opcional"
+          autocomplete="off" spellcheck="false" maxlength="32">
+        <span class="apikey-hint">
+          Pegue a sua grátis em
+          <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener">steamcommunity.com/dev/apikey</a>.
+          Usada só nesta busca, nunca é salva no servidor. Sem ela, a wishlist ainda é comparada normalmente.
+        </span>
+      </details>
+      <div class="profile-help">
+        A <b>comparação de wishlist funciona sem API key</b> — basta deixar a sua
+        <b>lista de desejos pública</b> (Perfil → Editar perfil → Privacidade →
+        Lista de desejos: Público). Jogos na sua <b>wishlist</b> ficam grifados em <b>azul</b>.
+      </div>
+      </div>
+    </details>
+
+    <!-- Toolbar: view toggle + filtros -->
+    <div class="toolbar">
+      <div class="view-toggle" id="view-toggle" role="group" aria-label="Modo de exibição">
+        <button data-view="cards" class="active">▦ Cards</button>
+        <button data-view="table">≣ Tabela</button>
+      </div>
+      <div class="filters">
+        <input type="search" id="f-search" placeholder="🔎 Buscar por nome…" autocomplete="off">
+        <select id="f-genre" title="Gênero"><option value="">Todos os gêneros</option></select>
+        <select id="f-category" aria-label="Recurso"><option value="">Todos os recursos</option></select>
+        <details><summary>Tags: incluir / excluir</summary>
+          <p>Incluir exige todas as tags; excluir remove qualquer uma. Ctrl/Cmd permite seleção múltipla.</p>
+          <div class="tag-filter-grid">
+            <label>Incluir <select id="f-tags-include" multiple size="5" aria-label="Tags obrigatórias"></select></label>
+            <label>Excluir <select id="f-tags-exclude" multiple size="5" aria-label="Tags excluídas"></select></label>
+          </div>
+        </details>
+        <input id="f-budget" type="number" min="0" step="1" placeholder="Até R$" aria-label="Preço máximo em reais">
+        <label><input id="f-gems" type="checkbox"> Pérolas pouco conhecidas</label>
+        <label title="Exige histórico conhecido e preço atual válido. Pode usar menor observado ou baixa histórica verificada."><input id="f-near-low" type="checkbox"> Até 10% da mínima conhecida</label>
+        <select id="f-discount" title="Desconto mínimo">
+          <option value="0">Qualquer desconto</option>
+          <option value="25">≥ 25% off</option>
+          <option value="50">≥ 50% off</option>
+          <option value="75">≥ 75% off</option>
+          <option value="90">≥ 90% off</option>
+        </select>
+        <select id="f-review" title="Avaliação mínima">
+          <option value="0">Qualquer avaliação</option>
+          <option value="70">≥ 70% positivas</option>
+          <option value="80">≥ 80% positivas</option>
+          <option value="90">≥ 90% positivas</option>
+        </select>
+        <select id="f-sort" title="Ordenar por">
+          <option value="score">Ordenar: Score</option>
+          <option value="discount">Maior desconto</option>
+          <option value="deal">Mais perto da mínima conhecida</option>
+          <option value="reviews">Mais reviews</option>
+          <option value="pct">Melhor avaliação</option>
+          <option value="price">Menor preço</option>
+        </select>
+        <button id="f-clear" class="secondary hidden">Limpar filtros</button>
+        <button id="deals-refresh" class="secondary">Atualizar promoções</button>
+      </div>
+    </div>
+
+    <!-- Legenda / filtros por tag (clicáveis) -->
+    <div class="legend" title="Clique para filtrar só esses jogos">
+      <button type="button" class="legend-item" data-tag="fav">
+        <span class="sw fav"></span> <b>Favoritos</b></button>
+      <button type="button" class="legend-item" data-tag="new">
+        <span class="sw new"></span> <b>NEW</b> — entrou hoje</button>
+      <button type="button" class="legend-item" data-tag="hist">
+        <span class="sw historical-low"></span> <b>Baixa histórica</b></button>
+      <span class="legend-note">
+        <span class="sw historical-near"></span> <b>Até 10% da baixa histórica</b></span>
+      <button type="button" class="legend-item" data-tag="wish">
+        <span class="sw wish"></span> <b>Na wishlist</b></button>
+    </div>
+
+    <div id="loading" role="status" aria-live="polite"></div>
+    <div id="error-box" class="hidden" role="alert"></div>
+    <div id="games-root" tabindex="-1"></div>
+  </section>
+
+  <!-- ═══ ABA: Promoções Epic ════════════════════════════════════════════ -->
+  <section id="tab-epic" class="hidden">
+    <div class="sub" id="epic-subtitle"></div>
+    <div class="free-intro">
+      Jogos <b>em promoção na Epic Games Store</b> (atualizado 1×/dia). Quando o jogo
+      <b>também está em promoção na Steam</b>, o <b>preço da Steam aparece ao lado</b> — e se a
+      Epic estiver <b>mais barata</b>, ele é destacado e sobe pro topo.
+    </div>
+    <div class="filters">
+      <input type="search" id="epic-search" placeholder="🔎 Buscar por nome…" autocomplete="off">
+      <select id="epic-sort" title="Ordenar por">
+        <option value="best">Ordenar: Melhores</option>
+        <option value="discount">Maior desconto</option>
+        <option value="price">Menor preço</option>
+      </select>
+      <button type="button" class="legend-item" id="epic-cheaper-toggle" data-tag="cheaper">
+        <span class="sw cheaper"></span> <b>Só mais baratos que a Steam</b></button>
+    </div>
+    <div id="epic-loading"></div>
+    <div id="epic-root"></div>
+  </section>
+
+  <!-- ═══ ABA: Grátis ════════════════════════════════════════════════════ -->
+  <section id="tab-free" class="hidden">
+    <div class="sub" id="free-subtitle"></div>
+    <div class="free-intro">
+      Jogos <b>grátis</b> na <b>Epic</b> (resgatar e ficar pra sempre) e os <b>jogos mensais do
+      PS Plus</b> (atualizado 1×/dia). <b>Em breve</b> mostra os próximos; o <b>histórico</b> guarda o que já passou.
+    </div>
+    <div id="free-loading"></div>
+    <div id="free-root"></div>
+  </section>
+
+  <!-- ═══ ABA: Game Pass (PC) ════════════════════════════════════════════ -->
+  <section id="tab-gamepass" class="hidden">
+    <div class="sub" id="gp-subtitle"></div>
+    <div class="free-intro">
+      <b>Xbox Game Pass (PC)</b> — o que <b>chegou</b> e o que <b>saiu</b> recentemente e o
+      <b>catálogo</b> com verificação diária de disponibilidade.
+    </div>
+    <div id="gp-subscription" class="free-intro" role="status"></div>
+    <input type="search" id="gp-search" class="gp-search" placeholder="🔎 Buscar no catálogo…" autocomplete="off">
+    <div id="gp-loading"></div>
+    <div id="gp-root"></div>
+  </section>
+
+  <footer>
+    <b>Score 0–10</b> = 10 × qualidade³ × volume × (0,40 + 0,60 × desconto) × fator histórico. Qualidade = limite inferior de
+    Wilson (95%) das reviews positivas — junta "% positivas" e "nº de reviews" com confiança
+    estatística (95% de 200 reviews vale menos que 95% de 200 mil). O selo de preço compara o
+    valor atual com a <b>baixa histórica verificada</b>, quando disponível, ou com o <b>menor observado BRL</b>. Desconto entra como fração de 0 a 1; o fator histórico
+    varia de 0,90 a 1,00 conforme a proximidade do menor preço, após duas datas observadas.
+    Sem histórico suficiente ele é neutro. Volume = 0,25 + 0,75 × min(1, log10(1 + reviews) / 5):
+    mais avaliações contam explicitamente, com crescimento limitado em 100 mil. Exigimos ao menos 100 avaliações.
+    Favoritos, gostos e tema ficam salvos no seu navegador.
+    Wishlist comparada via endpoint público da Steam (sem API key); biblioteca é opcional e usa
+    uma API key só nesta requisição — nada é armazenado no servidor.
+  </footer>
+
+  <script src="/static/vendor/anime.umd.min.js"></script>
+  <script src="/static/motion.js"></script>
+  <script src="/static/app.js"></script>
+  <script src="/static/discovery.js"></script>
+  <script src="/static/releases.js"></script>
+</body>
+</html>

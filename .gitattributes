@@ -1,6 +1,1 @@
-* text=auto eol=lf
-*.png binary
-*.woff2 binary
-*.ps1 text eol=crlf
-assets/*.js -diff
-assets/*.css -diff
+*.sh text eol=lf

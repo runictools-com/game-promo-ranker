@@ -1,0 +1,38 @@
+# Game Promo Ranker — gerador de dados (cron)
+# Roda steam_sale_ranker.py 1x/dia e escreve data/games.json (consumido pela app).
+# NÃO sobe servidor — é um job pontual. Agende via cron do host ou um sidecar.
+#
+# Exemplo de uso (gera o JSON num volume compartilhado com a app Flask):
+#   docker build -f Dockerfile.gen -t steam-sale-gen .
+#   docker run --rm -v steam_data:/app/data steam-sale-gen 20 --json data/games.json
+
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUTF8=1
+
+WORKDIR /app
+
+# O lock único mantém app, coleta local e imagem do gerador reproduzíveis.
+COPY requirements.txt requirements.lock ./
+RUN pip install --no-cache-dir --require-hashes -r requirements.lock
+
+COPY steam_sale_ranker.py free_games.py epic_deals.py gamepass.py ./
+COPY catarse.py discovery.py steam_releases.py refresh_daily.py rerank_snapshot.py gamepass_prices.py ./
+COPY price_history_store.py steam_history_daily.py steam_historical_import.py catalog_snapshot.py ./
+COPY verify_release.py ./
+COPY Dockerfile.gen ./
+COPY app.py ./
+COPY static/ ./static/
+
+ARG VCS_REF=unknown
+LABEL org.opencontainers.image.revision=$VCS_REF
+RUN mkdir -p /app/data
+
+# Default: gera as promoções da Steam. Para os jogos grátis (Epic), rode com
+# entrypoint sobrescrito:
+#   docker run --rm --entrypoint python -v steam_data:/app/data steam-gen \
+#       free_games.py --json data/free_games.json
+ENTRYPOINT ["python", "steam_sale_ranker.py"]
+CMD ["20", "--json", "data/games.json"]
