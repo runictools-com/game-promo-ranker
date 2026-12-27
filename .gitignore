@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite*
+.venv/
+.env*
+data/
+*.log
+*.json
+*.tgz
+*.bundle
+*.zip
+.coverage
+htmlcov/
