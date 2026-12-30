@@ -100,6 +100,39 @@ test('atalhos e modos distinguem mínima verificada, preço próximo e menor obs
   verify(null, false, false);
 });
 
+test('mínima local mostra origem, data e cobertura sem atribuir confirmação externa', () => {
+  const s = setup();
+  s.context.offer = {
+    sale_price: 'R$ 8,00', low_src: 'obs',
+    price_low: {price_cents: 800, historical: false, source: 'GamePromo', source_url: null,
+      low_at: '2026-12-28T15:00:00Z', first_seen: '2026-12-20T15:00:00Z', observation_days: 3},
+  };
+  s.run('PAYLOAD = {generated_at: new Date().toISOString()}');
+  const html = s.run('priceLowHtml(offer)');
+  assert.match(html, /Menor observado Steam/);
+  assert.match(html, /GamePromo · 3 datas coletadas/);
+  assert.match(html, /Em 28\/12\/2026/);
+  assert.match(html, /desde 20\/12\/2026/);
+  assert.match(html, /este preço não está confirmado pelo histórico externo/);
+  assert.doesNotMatch(html, /IsThereAnyDeal|aguardando|indisponível|href=/i);
+  assert.equal(s.run('historicalPriceState(offer)'), null);
+  assert.equal(s.run(`passesFilter(offer, {...${baseFilter}, tagHist:true})`), false);
+  s.context.offer.price_low.observation_days = 1;
+  assert.match(s.run('priceLowHtml(offer)'), /GamePromo · 1 data coletada/);
+  assert.doesNotMatch(s.run('priceLowHtml(offer)'), /1 datas/);
+});
+
+test('mínima externa preserva atribuição e link verificados', () => {
+  const s = setup();
+  const html = s.run(`priceLowHtml({price_low:{price_cents:1000,historical:true,
+    source:'IsThereAnyDeal',source_url:'https://isthereanydeal.com/game/exemplo/history/',
+    low_at:'2026-12-20T15:00:00Z'}})`);
+  assert.match(html, /Baixa histórica Steam/);
+  assert.match(html, /href="https:\/\/isthereanydeal.com\/game\/exemplo\/history\/"/);
+  assert.match(html, /Em 20\/12\/2026/);
+  assert.doesNotMatch(html, /GamePromo|aguardando/i);
+});
+
 test('combinação de tags, orçamento e favoritos restringe a mesma seleção', () => {
   const s = setup();
   s.run(`FAVS = new Set(['1', '2', '3', '4']);

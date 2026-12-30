@@ -94,7 +94,9 @@ function priceLowHtml(g) {
     return `<span class="price-low">Baixa histórica Steam: <b>${price}</b>${low.new_low ? ' · nova mínima' : ''}<small>${low.low_at ? `Em ${escapeHtml(date(low.low_at))} · ` : ''}${source} · salvo localmente</small></span>`;
   }
   const status = low.new_low ? ' · nova mínima registrada' : low.observation_days <= 1 ? ' · primeiro registro' : '';
-  return `<span class="price-low" title="Histórico externo ainda indisponível; este valor é o menor observado pelo aplicativo.">Menor observado Steam: <b>${price}</b>${status}<small>Baixa histórica: aguardando fonte${since ? ` · desde ${escapeHtml(since)}` : ''}</small></span>`;
+  const days = Number.isInteger(low.observation_days) && low.observation_days > 0 ? low.observation_days : 0;
+  const coverage = days ? ` · ${days} ${days === 1 ? 'data coletada' : 'datas coletadas'}` : '';
+  return `<span class="price-low" title="Menor preço observado pelo GamePromo nas datas coletadas; este preço não está confirmado pelo histórico externo.">Menor observado Steam: <b>${price}</b>${status}<small>${low.low_at ? `Em ${escapeHtml(date(low.low_at))} · ` : ''}GamePromo${coverage}${since ? ` · desde ${escapeHtml(since)}` : ''}</small></span>`;
 }
 function steamSnapshotStale() {
   if (!PAYLOAD) return false;

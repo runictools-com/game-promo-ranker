@@ -46,7 +46,14 @@ def import_low(history, appid, data, checked_at):
     return True
 
 
-def run(path, fetch=None, sleep=time.sleep, now=None):
+# Operational budget, not a claim about the provider's quota. Two full
+# runs completed 200 batches of 50 before the next request failed.
+DAILY_LIMIT = 10_000
+
+
+def run(path, fetch=None, sleep=time.sleep, now=None, daily_limit=DAILY_LIMIT):
+    if daily_limit <= 0:
+        raise ValueError("daily_limit must be positive")
     path = Path(path)
     history = read_history(path)
     clock = lambda: now or datetime.now(timezone.utc)
@@ -57,7 +64,13 @@ def run(path, fetch=None, sleep=time.sleep, now=None):
     today = clock().date().isoformat()
     ids = [i for i in ids if str(attempts.get(i, {}).get('checked_at', ''))[:10] != today]
     ids.sort(key=lambda key: (str(attempts.get(key, {}).get("checked_at") or ""), int(key)))
-    report = dict(started_at=clock().isoformat(), status="running", total=total, cached_today=total-len(ids),
+    cached = total - len(ids)
+    # Count all successful lookups, including unavailable games and IDs
+    # no longer present in the current snapshots after a same-day refresh.
+    used = sum(str(item.get("checked_at", ""))[:10] == today for item in attempts.values())
+    ids = ids[:max(0, daily_limit - used)]
+    report = dict(started_at=clock().isoformat(), status="running", total=total, cached_today=cached,
+                  daily_limit=daily_limit, deferred=total-cached-len(ids),
                   checked=0, imported=0, unavailable=0)
     history["historical_run"] = report
     def request(batch):
@@ -91,6 +104,11 @@ def run(path, fetch=None, sleep=time.sleep, now=None):
         report["status"] = "ok"
     except (requests.RequestException, ValueError) as exc:
         report.update(status="failed", error=type(exc).__name__)
+        response = getattr(exc, "response", None)
+        if response is not None:
+            report["http_status"] = response.status_code
+            if "Retry-After" in response.headers:
+                report["retry_after"] = response.headers["Retry-After"][:100]
     report["finished_at"] = clock().isoformat()
     write_history(path, history)
     return report
@@ -99,7 +117,9 @@ def run(path, fetch=None, sleep=time.sleep, now=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--json", default="data/steam_price_history.json")
+    parser.add_argument("--daily-limit", type=int, default=DAILY_LIMIT,
+                        help="Maximum app IDs checked per UTC day across runs")
     args = parser.parse_args()
-    result = run(args.json)
+    result = run(args.json, daily_limit=args.daily_limit)
     print(json.dumps(result))
     raise SystemExit(0 if result["status"] == "ok" else 1)

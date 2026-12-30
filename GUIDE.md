@@ -24,7 +24,7 @@ A coleta percorre até o fim a ordenação da Steam Brasil que contém jogos ava
 
 No celular, deslize a barra de abas para acessar as sete seções. Em **Steam**, use a busca para encontrar um jogo e abra **Filtros** para limitar o preço ou combinar critérios. Na tela grande os filtros ficam ao lado das ofertas. A estrela salva um jogo nos favoritos deste navegador.
 
-**Baixa histórica** exige uma mínima verificada. **Até 10%** também aceita a menor cotação observada em pelo menos dois dias de coleta. Um preço acima da referência por mais de 10% fica de fora mesmo quando a porcentagem arredondada aparenta estar no limite. A comparação perde o destaque quando a coleta Steam vence.
+**Baixa histórica** exige uma mínima verificada. Se o preço local for menor, o GamePromo aparece como origem do menor observado. Em empate ou com mínima externa inferior, prevalece o registro verificado da Steam Brasil no IsThereAnyDeal. **Até 10%** também aceita a menor cotação observada em pelo menos dois dias de coleta. Um preço acima da referência por mais de 10% fica de fora mesmo quando a porcentagem arredondada aparenta estar no limite. A comparação perde o destaque quando a coleta Steam vence.
 
 Cards e tabela preservam o ranking global. Há busca por nome, gênero, recurso/categoria, tags da comunidade para incluir todas ou excluir qualquer uma, orçamento, desconto, avaliação e pérolas pouco conhecidas. Estas últimas exigem 100–4.999 avaliações e Wilson de pelo menos 0,85. Gostos, favoritos, tema e modo de exibição ficam no navegador. Gêneros, categorias e compatibilidade Steam Deck têm cache com validade de 30 dias e cobertura explícita.
 
@@ -85,6 +85,8 @@ python steam_sale_ranker.py 20 --json data/games.json
 ### Atualização e retomada
 
 Use `python station.py refresh --data data` no Windows para executar uma única rotina por pasta de dados. A prévia usa arquivo próprio e nunca substitui `games.json`. A Steam é consultada em lotes de até cem resultados, equivalentes a duas páginas de cinquenta. O teto de segurança é de 2.400 páginas. Páginas repetidas, truncadas ou fora da posição interrompem a publicação completa.
+
+A importação externa consulta até 10.000 IDs por dia UTC em lotes de até 50. O limite local `--daily-limit` desconta IDs já consultados no dia, inclusive jogos sem cotação. A rotação prioriza jogos nunca consultados e depois os mais antigos. Em `steam_price_history.json`, o relatório `historical_run` informa quantos ficaram para depois em `deferred`. O estado `ok` indica que a parcela prevista terminou. Falhas HTTP preservam o progresso e registram `failed`, `http_status` e, quando disponível, `retry_after`.
 
 As rotinas mais longas têm até três horas cada. O histórico registra o primeiro lote, cada grupo de vinte lotes e o encerramento. Uma nova execução prioriza consultas pendentes e não repete verificações válidas do mesmo dia UTC. O catálogo PC Game Pass renova a associação por ID e pode reutilizar títulos e capas por sete dias.
 

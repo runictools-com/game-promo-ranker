@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+import requests
 import tempfile
 from pathlib import Path
 import unittest
@@ -28,7 +29,8 @@ class HistoricalImportTests(unittest.TestCase):
         observe(history, "433340", 499, NOW.isoformat())
         game = attach_low({}, "433340", history, NOW)
         self.assertEqual(game['price_low']['price_cents'], 499)
-        self.assertTrue(game['price_low']['historical'])
+        self.assertFalse(game['price_low']['historical'])
+        self.assertEqual(game['price_low']['source'], 'GamePromo')
         with tempfile.TemporaryDirectory() as folder:
             p = Path(folder)/'history.json'
             write_history(p, history)
@@ -40,6 +42,43 @@ class HistoricalImportTests(unittest.TestCase):
             self.assertFalse(import_low(history, '1', data, NOW.isoformat()))
         self.assertTrue(import_low(history, '1', quote(cents=0), NOW.isoformat()))
         self.assertEqual(attach_low({}, '1', history, NOW)['price_low']['price_cents'], 0)
+
+    def test_daily_rotation_resumes_without_repeating_or_exceeding_budget(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder)/'history.json'
+            history = dict(schema_version=1, games={}, attempts={str(i): {} for i in range(1, 106)})
+            write_history(p, history)
+            seen = []
+            def fetch(batch):
+                seen.extend(batch)
+                return {'prices': []}
+            def refresh(day, limit):
+                return run(p, fetch=fetch, sleep=lambda _: None, now=NOW+timedelta(days=day),
+                           daily_limit=limit)
+            first = refresh(0, 50)
+            self.assertEqual((first['checked'], first['deferred']), (50, 55))
+            second = refresh(0, 60)
+            self.assertEqual((second['checked'], second['cached_today'], second['deferred']), (10, 50, 45))
+            self.assertEqual(refresh(0, 60)['checked'], 0)
+            self.assertEqual(seen, list(map(str, range(1, 61))))
+            self.assertEqual(refresh(1, 60)['checked'], 60)
+            self.assertEqual(seen[60:105], list(map(str, range(61, 106))))
+            self.assertEqual(len(set(seen[60:])), 60)
+
+    def test_http_failure_is_reported_and_not_cached(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder)/'history.json'
+            write_history(p, dict(schema_version=1, games={}, attempts={'42': {}}))
+            def fetch(batch):
+                response = requests.Response()
+                response.status_code = 429
+                response.headers['Retry-After'] = '3600'
+                response.raise_for_status()
+            result = run(p, fetch=fetch, now=NOW)
+            self.assertEqual(result['status'], 'failed')
+            self.assertEqual(result['http_status'], 429)
+            self.assertEqual(result['retry_after'], '3600')
+            self.assertNotIn('42', read_history(p)['historical_attempts'])
 
     def test_source_failure_preserves_committed_batches(self):
         with tempfile.TemporaryDirectory() as folder:
